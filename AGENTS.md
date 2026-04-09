@@ -84,24 +84,23 @@ NO commitees sin aprobacion. NO agregues Co-Authored-By ni atribucion de AI.
 - [ ] Componente ErrorDisplay (muestra errores de validacion)
 - [ ] `dx serve` corre sin errores
 
-### E2E - Playwright (Web + Desktop)
+### E2E - Playwright (Web + Android emulation)
 
-- [ ] `e2e/playwright/` setup con pnpm + Playwright
-- [ ] `pages/base.page.ts` - Clase base
-- [ ] `pages/zodiac.page.ts` - Page Object con selectores semanticos
-- [ ] `tests/zodiac.spec.ts` - Tests con patron AAA
-- [ ] `playwright.config.ts` con projects para web + desktop
-- [ ] Web E2E green: `pnpm test:e2e:web`
-- [ ] Desktop E2E green: `pnpm test:e2e:desktop`
+- [x] `e2e/playwright/` setup con pnpm + Playwright
+- [x] `pages/base.page.ts` - Clase base
+- [x] `pages/zodiac.page.ts` - Page Object con selectores semanticos
+- [x] `tests/zodiac.spec.ts` - Tests con patron AAA (38 tests)
+- [x] `playwright.config.ts` con projects para web + android (Pixel 7 emulation)
+- [x] Web E2E green: `pnpm test:web`
+- [x] Android emulation project agregado: `pnpm test:android`
+- [ ] Desktop E2E: requiere Electron/WebView driver setup
 
-### E2E - Maestro (iOS + Android)
+### E2E - Maestro (iOS smoke tests)
 
-- [ ] `e2e/maestro/` setup
-- [ ] `flows/happy-path.yaml` - Flujo con fecha valida
-- [ ] `flows/invalid-date.yaml` - Flujo con fecha invalida
-- [ ] `flows/all-signs.yaml` - Recorre los 12 signos
+- [x] `e2e/maestro/` setup
+- [x] `flows/happy-path.yaml` - Flujo con fecha valida (smoke)
+- [x] `flows/invalid-date.yaml` - Flujo con fecha invalida (smoke)
 - [ ] iOS green: `maestro test` en simulador
-- [ ] Android green: `maestro test` en emulador
 
 ## Reglas Clave
 

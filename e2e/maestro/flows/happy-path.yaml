@@ -1,0 +1,26 @@
+appId: com.zodiac.app
+---
+# Happy Path: Valid date returns a zodiac sign
+#
+# Launches the Zodiac web app in a mobile WebView,
+# selects a valid date (August 15, 1995), and verifies
+# that the result displays "Leo".
+
+- launchApp
+
+- tapOn:
+    id: "month"
+- inputText: "8"
+
+- tapOn:
+    id: "day"
+- inputText: "15"
+
+- tapOn:
+    id: "year"
+- inputText: "1995"
+
+- tapOn: "Find My Sign"
+
+- assertVisible: "Leo"
+- assertVisible: "Jul 23 - Aug 22"

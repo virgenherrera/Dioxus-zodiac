@@ -1,0 +1,25 @@
+appId: com.zodiac.app
+---
+# Invalid Date: February 31 should show an error
+#
+# Launches the Zodiac web app in a mobile WebView,
+# selects an impossible date (February 31), and verifies
+# that an error message is displayed.
+
+- launchApp
+
+- tapOn:
+    id: "month"
+- inputText: "2"
+
+- tapOn:
+    id: "day"
+- inputText: "31"
+
+- tapOn:
+    id: "year"
+- inputText: "1990"
+
+- tapOn: "Find My Sign"
+
+- assertVisible: "does not exist"

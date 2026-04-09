@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "test:web": "playwright test --project=web",
+    "test:android": "playwright test --project=android",
     "test:desktop": "playwright test --project=desktop"
   },
   "devDependencies": {

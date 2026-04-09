@@ -23,6 +23,10 @@ export default defineConfig({
       name: "web",
       use: { ...devices["Desktop Chrome"] },
     },
+    {
+      name: "android",
+      use: { ...devices["Pixel 7"] },
+    },
     // Desktop project placeholder — requires Electron/WebView driver setup
     // {
     //   name: "desktop",
