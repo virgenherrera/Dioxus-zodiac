@@ -1,0 +1,12 @@
+{
+  "name": "zodiac-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test:web": "playwright test --project=web",
+    "test:desktop": "playwright test --project=desktop"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.52.0"
+  }
+}
