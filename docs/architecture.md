@@ -17,12 +17,12 @@ flowchart TD
     B -->|Blocker| C[Homebrew Rust cannot add wasm32 target]
     C --> D{Pivot to React Native + Expo}
     D -->|Problem| E[No native Desktop platform]
-    E --> F{Back to Dioxus + Podman}
-    F -->|Solution| G([Containerized builds solve toolchain friction])
+    E --> F{Back to Dioxus + local rustup}
+    F -->|Solution| G([Local rustup with targets solves toolchain friction])
 ```
 
-**Final decision**: Dioxus (Rust) with Podman for reproducible builds.
-Rustup installed locally for Desktop macOS and iOS targets.
+**Final decision**: Dioxus (Rust) with local rustup for all builds.
+Targets added via `rustup target add` for each platform.
 
 ## Platform Coverage
 
@@ -32,26 +32,28 @@ flowchart TD
     subgraph Platforms ["4 UI Platforms"]
         P1[Web - WASM in browser]
         P2[Desktop - Native macOS app]
-        P3[Android - Native mobile]
+        P3[Android - WASM in Chrome]
         P4[iOS - Native mobile]
     end
 
-    subgraph Build ["Build Strategy"]
-        B1[Podman container - Web + Android]
-        B2[Local rustup - Desktop + iOS]
+    subgraph Build ["Build Strategy - Local Only"]
+        B1[rustup + wasm32 target - Web]
+        B2[rustup + desktop target - Desktop]
+        B3[rustup + Android SDK - Android]
+        B4[rustup + Xcode - iOS]
     end
 
     subgraph E2E ["E2E Testing"]
-        T1[Playwright - Web]
-        T2[Playwright - Desktop]
-        T3[Maestro - Android]
-        T4[Maestro - iOS]
+        T1[Playwright - Web Chromium]
+        T2[Playwright - Desktop Electron/WebView]
+        T3[Playwright - Android Pixel 7 emulation + ADB]
+        T4[Maestro - iOS smoke only]
     end
 
     B1 --> P1
-    B1 --> P3
     B2 --> P2
-    B2 --> P4
+    B3 --> P3
+    B4 --> P4
 
     P1 --> T1
     P2 --> T2
@@ -83,8 +85,8 @@ flowchart LR
     subgraph Test ["Testing Layer"]
         direction TB
         T1[Unit Tests - cargo test]
-        T2[E2E Web + Desktop - Playwright POM]
-        T3[E2E iOS + Android - Maestro]
+        T2[E2E Web + Android + Desktop - Playwright POM]
+        T3[E2E iOS smoke - Maestro]
     end
 
     UI -->|consumes| Domain
@@ -163,74 +165,67 @@ flowchart TD
         UT5[Leap years]
     end
 
-    subgraph E2EWeb ["E2E Web + Desktop (Playwright POM + AAA)"]
+    subgraph E2EPlaywright ["E2E Web + Android + Desktop (Playwright POM + AAA)"]
         ET1[Full flow - valid date]
         ET2[Invalid date handling]
         ET3[All 12 signs coverage]
         ET4[Edge cases]
     end
 
-    subgraph E2EMobile ["E2E Mobile (Maestro)"]
-        MT1[iOS - Full flow]
-        MT2[iOS - Invalid date]
-        MT3[Android - Full flow]
-        MT4[Android - Invalid date]
+    subgraph E2EiOS ["E2E iOS Smoke (Maestro)"]
+        MT1[iOS - Happy path only]
     end
 
-    Unit -->|fast, no UI| E2EWeb
-    E2EWeb -->|browser + desktop| E2EMobile
+    Unit -->|fast, no UI| E2EPlaywright
+    E2EPlaywright -->|browser + mobile + desktop| E2EiOS
 ```
 
-### Playwright (Web + Desktop)
+### Playwright (Web + Android + Desktop)
 
-- **Page Object Model**: one page object, reused for web and desktop
+- **Page Object Model**: one POM, reused for web, Android, and desktop
 - **AAA pattern**: Arrange (navigate, prepare), Act (pick date, submit), Assert (verify sign)
-- **Drivers**: browser for web, Electron/WebView for desktop
+- **Drivers**: Chromium for web, Pixel 7 emulation for Android, Electron/WebView for desktop
+- **Android ADB** (optional): Chrome on real device/emulator via `_android` experimental API
 - **Selectors**: semantic (role, text, label), `data-testid` as fallback
+- **Key advantage**: same TypeScript assertions, same POM, same test runner across 3 platforms
 
-### Maestro (iOS + Android)
+### Maestro (iOS Smoke Only)
 
-- **Same YAML flows** run on both platforms
+- **Scope**: happy path smoke test on iOS Simulator only
 - **Declarative**: `tapOn`, `inputText`, `assertVisible`
 - **No code needed**: YAML only
-- **Scope**: full flows, not just smoke tests
+- **Why limited**: Playwright cannot automate mobile Safari; Maestro fills this gap minimally
+- **Why not more**: YAML DSL lacks assertions, POM, code reuse -- unsuitable for intensive E2E
 
 ## Build Strategy
 
 ```mermaid
-%% Podman container vs local builds
+%% Local builds only -- no containers
 flowchart LR
-    subgraph Container ["Podman Container"]
+    subgraph Local ["Local macOS (rustup + dx)"]
         direction TB
-        C1[rustup + stable toolchain]
-        C2[wasm32-unknown-unknown target]
-        C3[dioxus-cli dx]
-        C4[Android SDK]
-        C1 --> C2 --> C3
-    end
-
-    subgraph Local ["Local macOS"]
-        direction TB
-        L1[rustup + stable]
-        L2[Xcode + CocoaPods]
+        L1[rustup + stable toolchain]
+        L2[wasm32-unknown-unknown target]
         L3[dioxus-cli dx]
+        L4[Android SDK + NDK]
+        L5[Xcode + CocoaPods]
     end
 
-    Container -->|builds| W[Web WASM]
-    Container -->|builds| A[Android APK]
-    Local -->|builds| D[Desktop macOS]
-    Local -->|builds| I[iOS App]
+    Local -->|dx build --platform web| W[Web WASM]
+    Local -->|dx build --platform android| A[Android APK]
+    Local -->|dx build --platform desktop| D[Desktop macOS]
+    Local -->|dx build --platform ios| I[iOS App]
 ```
 
 ## Repo Structure
 
 ```text
 zodiac/
-  Containerfile              -- Podman build environment
   Cargo.toml                 -- Workspace root
   Dioxus.toml                -- Dioxus config (generated by dx)
   docs/
     architecture.md          -- This document
+    playwright-android-viability.md -- Playwright Android research
     prompt.md                -- Fresh agent bootstrap prompt
   spec/
     domain.md                -- Domain engine spec
@@ -270,11 +265,13 @@ zodiac/
 ## Commands
 
 ```bash
-# Build (container)
-podman build -t zodiac-builder .
-podman run zodiac-builder dx build --platform web
+# Build (all local)
+dx build --platform web            # Web WASM
+dx build --platform desktop        # Desktop macOS
+dx build --platform android        # Android APK
+dx build --platform ios            # iOS App
 
-# Development (local)
+# Development
 dx serve                           # Web dev server
 dx serve --platform desktop        # Desktop dev server
 
@@ -284,9 +281,15 @@ cargo test -p domain               # Domain engine only
 # E2E Web
 pnpm --prefix e2e/playwright test:web
 
+# E2E Android (emulation)
+pnpm --prefix e2e/playwright test:android
+
+# E2E Android (real device via ADB -- requires running emulator)
+pnpm --prefix e2e/playwright test:android-device
+
 # E2E Desktop
 pnpm --prefix e2e/playwright test:desktop
 
-# E2E Mobile
+# E2E iOS (Maestro smoke)
 maestro test e2e/maestro/flows/happy-path.yaml
 ```

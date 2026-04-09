@@ -22,12 +22,16 @@ and leap years via `cargo test -p domain`.
 
 ## Requirement: E2E Platform Matrix
 
-| Platform | Tool | Scope |
-|----------|------|-------|
-| Web | Playwright | Full flow + errors + 12 signs |
-| Desktop | Playwright | Full flow + errors |
-| Android | Maestro | Full flow + errors |
-| iOS | Maestro | Smoke (happy path) |
+| Platform | Tool | Driver | Scope |
+|----------|------|--------|-------|
+| Web | Playwright | Chromium (desktop) | Full flow + errors + 12 signs |
+| Android | Playwright | Chromium (Pixel 7 emulation) | Full flow + errors + 12 signs |
+| Android (device) | Playwright | Chrome via ADB (optional) | Full flow + errors |
+| Desktop | Playwright | Electron/WebView | Full flow + errors |
+| iOS | Maestro | iOS Simulator | Smoke (happy path only) |
+
+Playwright covers Web, Android, and Desktop using the same POM and TypeScript assertions.
+Maestro is limited to iOS smoke tests because Playwright cannot automate mobile Safari.
 
 ## Requirement: Playwright E2E Scope
 
@@ -38,23 +42,36 @@ and leap years via `cargo test -p domain`.
 - All 12 signs: representative date for each, verify sign name
 - Boundary dates: Jan 19 (Capricorn) vs Jan 20 (Aquarius)
 
+### Android (Pixel 7 Emulation)
+
+- Valid date: enter date, see correct sign
+- Invalid date: enter impossible date, see error message
+- All 12 signs: representative date for each, verify sign name
+- Boundary dates: Jan 19 (Capricorn) vs Jan 20 (Aquarius)
+
+Same POM as Web. Uses `devices["Pixel 7"]` Playwright preset (mobile viewport, touch, mobile UA).
+
+### Android Device via ADB (Optional)
+
+- Valid date: enter date, see correct sign
+- Invalid date: enter impossible date, see error message
+
+Uses `playwright._android` experimental API. Connects to AVD emulator or physical device.
+Same POM -- `device.launchBrowser()` returns a standard `BrowserContext`.
+
 ### Desktop (Electron/WebView)
 
 - Valid date: enter date, see correct sign
 - Invalid date: enter impossible date, see error message
 
-## Requirement: Maestro E2E Scope
-
-### Android (Emulator)
-
-- Happy path: valid date, see sign
-- Invalid date: impossible date, see error
-- All 12 signs: representative dates
+## Requirement: Maestro E2E Scope (iOS Only)
 
 ### iOS (Simulator)
 
-- Happy path: valid date, see sign (smoke test)
-- Invalid date: impossible date, see error
+- Happy path: valid date, see sign (smoke test only)
+
+Maestro is NOT used for Android. Playwright handles Android via device emulation and ADB.
+Maestro is limited to iOS because Playwright cannot automate mobile Safari on iOS devices.
 
 ## Test Commands
 
@@ -65,9 +82,15 @@ cargo test -p domain
 # E2E Web
 pnpm --prefix e2e/playwright test:web
 
+# E2E Android (emulation -- no extra setup needed)
+pnpm --prefix e2e/playwright test:android
+
+# E2E Android (real device via ADB -- requires AVD emulator running)
+pnpm --prefix e2e/playwright test:android-device
+
 # E2E Desktop
 pnpm --prefix e2e/playwright test:desktop
 
-# E2E Mobile
+# E2E iOS (Maestro smoke only)
 maestro test e2e/maestro/flows/happy-path.yaml
 ```
