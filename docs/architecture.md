@@ -1,5 +1,20 @@
 # Zodiac POC - Architecture
 
+## Table of Contents
+
+- [Goal](#goal)
+- [Stack Decision History](#stack-decision-history)
+- [Platform Coverage](#platform-coverage)
+- [Architecture Layers](#architecture-layers)
+  - [Golden Rules](#golden-rules)
+- [Domain Model](#domain-model)
+- [Testing Strategy](#testing-strategy)
+  - [Playwright (Web + Android)](#playwright-web--android)
+  - [Maestro (iOS Smoke Only)](#maestro-ios-smoke-only)
+- [Build Strategy](#build-strategy)
+- [Repo Structure](#repo-structure)
+- [Commands](#commands)
+
 ## Goal
 
 Cross-platform zodiac sign calculator POC. The feature is trivially simple by design:
@@ -7,6 +22,8 @@ user selects birthdate, app validates it, calculates western zodiac sign, shows 
 
 The REAL goal is proving a **test-driven E2E pipeline** covers **all 4 UI platforms**:
 Web, Desktop, Android, and iOS.
+
+[↑ Back to top](#table-of-contents)
 
 ## Stack Decision History
 
@@ -23,6 +40,8 @@ flowchart TD
 
 **Final decision**: Dioxus (Rust) with local rustup for all builds.
 Targets added via `rustup target add` for each platform.
+
+[↑ Back to top](#table-of-contents)
 
 ## Platform Coverage
 
@@ -45,9 +64,8 @@ flowchart TD
 
     subgraph E2E ["E2E Testing"]
         T1[Playwright - Web Chromium]
-        T2[Playwright - Desktop Electron/WebView]
-        T3[Playwright - Android Pixel 7 emulation + ADB]
-        T4[Maestro - iOS smoke only]
+        T2[Playwright - Android Pixel 7 emulation]
+        T3[Maestro - iOS smoke only]
     end
 
     B1 --> P1
@@ -56,10 +74,14 @@ flowchart TD
     B4 --> P4
 
     P1 --> T1
-    P2 --> T2
-    P3 --> T3
-    P4 --> T4
+    P3 --> T2
+    P4 --> T3
 ```
+
+> **Note:** Desktop E2E (Playwright Electron/WebView) is planned but not yet wired up.
+> The Playwright config has a commented-out desktop project placeholder.
+
+[↑ Back to top](#table-of-contents)
 
 ## Architecture Layers
 
@@ -78,14 +100,13 @@ flowchart LR
         D1[BirthDate]
         D2[ZodiacSign]
         D3[ZodiacResult]
-        D4["validate_date()"]
-        D5["calculate_sign()"]
+        D4[DateError]
     end
 
     subgraph Test ["Testing Layer"]
         direction TB
         T1[Unit Tests - cargo test]
-        T2[E2E Web + Android + Desktop - Playwright POM]
+        T2[E2E Web + Android - Playwright POM]
         T3[E2E iOS smoke - Maestro]
     end
 
@@ -96,21 +117,28 @@ flowchart LR
 
 ### Golden Rules
 
-- **UI has ZERO business logic** - only renders and calls domain
-- **Domain knows NOTHING about UI** - pure Rust module, testable in isolation
-- **E2E tests interact via UI only** - like a real user, never call domain directly
+- **UI has ZERO business logic** -- only renders and calls domain
+- **Domain knows NOTHING about UI** -- pure Rust module, testable in isolation
+- **E2E tests interact via UI only** -- like a real user, never call domain directly
+
+[↑ Back to top](#table-of-contents)
 
 ## Domain Model
 
 ```mermaid
-%% Domain engine types
+%% Domain engine types (matches crates/domain/src/)
 classDiagram
     class BirthDate {
-        +u32 day
-        +u32 month
-        +u32 year
+        -u32 day
+        -u32 month
+        -u32 year
         +new(day, month, year) Result~BirthDate, DateError~
-        +is_valid() bool
+        +zodiac_sign() ZodiacSign
+        +day() u32
+        +month() u32
+        +year() u32
+        -days_in_month(month, year) u32
+        -is_leap_year(year) bool
     }
 
     class ZodiacSign {
@@ -127,15 +155,17 @@ classDiagram
         Capricorn
         Aquarius
         Pisces
-        +name() String
-        +date_range() String
-        +emoji() String
+        +name() str
+        +emoji() str
+        +date_range() str
+        +fmt::Display
     }
 
     class ZodiacResult {
         +ZodiacSign sign
         +String message
         +BirthDate date
+        +from_birth_date(BirthDate) ZodiacResult
     }
 
     class DateError {
@@ -144,58 +174,67 @@ classDiagram
         InvalidMonth
         InvalidYear
         ImpossibleDate
+        +fmt::Display
+        +std::error::Error
     }
 
-    BirthDate --> ZodiacSign : calculate_sign()
-    BirthDate --> DateError : validation can fail
-    ZodiacSign --> ZodiacResult : packaged into
-    BirthDate --> ZodiacResult : packaged into
+    BirthDate --> ZodiacSign : zodiac_sign()
+    BirthDate --> DateError : new() can fail with
+    ZodiacResult --> ZodiacSign : contains
+    ZodiacResult --> BirthDate : contains
 ```
+
+[↑ Back to top](#table-of-contents)
 
 ## Testing Strategy
 
 ```mermaid
 %% Test pyramid with tools per layer
 flowchart TD
-    subgraph Unit ["Unit Tests (cargo test)"]
-        UT1[Date validation]
-        UT2[All 12 signs calculation]
-        UT3[Boundary dates between signs]
-        UT4[Invalid dates]
-        UT5[Leap years]
+    subgraph Unit ["Unit Tests (cargo test -p domain)"]
+        UT1[Date validation - valid, invalid, impossible]
+        UT2[All 12 signs - mid-range dates]
+        UT3[Boundary dates - sign transitions]
+        UT4[Leap years - 2000, 2024, 1900, 2001]
+        UT5[ZodiacSign methods - name, emoji, date_range, Display]
+        UT6[DateError Display messages]
+        UT7[ZodiacResult::from_birth_date]
     end
 
-    subgraph E2EPlaywright ["E2E Web + Android + Desktop (Playwright POM + AAA)"]
-        ET1[Full flow - valid date]
-        ET2[Invalid date handling]
-        ET3[All 12 signs coverage]
-        ET4[Edge cases]
+    subgraph E2EPlaywright ["E2E Web + Android (Playwright POM + AAA)"]
+        ET1[Happy path - valid date shows sign]
+        ET2[Error path - impossible date shows error]
+        ET3[All 12 signs - parameterized]
+        ET4[Boundary dates - all sign transitions]
     end
 
     subgraph E2EiOS ["E2E iOS Smoke (Maestro)"]
-        MT1[iOS - Happy path only]
+        MT1[Happy path - valid date shows sign]
+        MT2[Invalid date - shows error message]
     end
 
     Unit -->|fast, no UI| E2EPlaywright
-    E2EPlaywright -->|browser + mobile + desktop| E2EiOS
+    E2EPlaywright -->|browser + mobile emulation| E2EiOS
 ```
 
-### Playwright (Web + Android + Desktop)
+### Playwright (Web + Android)
 
-- **Page Object Model**: one POM, reused for web, Android, and desktop
-- **AAA pattern**: Arrange (navigate, prepare), Act (pick date, submit), Assert (verify sign)
-- **Drivers**: Chromium for web, Pixel 7 emulation for Android, Electron/WebView for desktop
-- **Android ADB** (optional): Chrome on real device/emulator via `_android` experimental API
-- **Selectors**: semantic (role, text, label), `data-testid` as fallback
-- **Key advantage**: same TypeScript assertions, same POM, same test runner across 3 platforms
+- **Page Object Model**: `ZodiacPage` extends `BasePage`, reused for web and android projects
+- **AAA pattern**: Arrange (navigate, wait for WASM hydration), Act (select date, submit), Assert (verify sign)
+- **Projects**: `web` (Desktop Chrome) and `android` (Pixel 7 mobile emulation)
+- **Desktop**: placeholder in config, not yet active
+- **Selectors**: semantic-first (role, label), `data-testid` as fallback
+- **Key advantage**: same TypeScript assertions, same POM, same test runner across platforms
 
 ### Maestro (iOS Smoke Only)
 
-- **Scope**: happy path smoke test on iOS Simulator only
+- **Scope**: two YAML flows -- happy path and invalid date
 - **Declarative**: `tapOn`, `inputText`, `assertVisible`
 - **No code needed**: YAML only
 - **Why limited**: Playwright cannot automate mobile Safari; Maestro fills this gap minimally
 - **Why not more**: YAML DSL lacks assertions, POM, code reuse -- unsuitable for intensive E2E
+
+[↑ Back to top](#table-of-contents)
 
 ## Build Strategy
 
@@ -217,79 +256,94 @@ flowchart LR
     Local -->|dx build --platform ios| I[iOS App]
 ```
 
+[↑ Back to top](#table-of-contents)
+
 ## Repo Structure
 
 ```text
 zodiac/
-  Cargo.toml                 -- Workspace root
-  Dioxus.toml                -- Dioxus config (generated by dx)
+  .claude/
+    settings.json              -- Claude Code settings
+  .gitignore
+  AGENTS.md                    -- Agent instructions
+  Cargo.toml                   -- Workspace root (dioxus 0.7.1 + domain crate)
+  Cargo.lock
+  Dioxus.toml                  -- Dioxus config (web app title, resources)
+  assets/
+    favicon.ico
+    header.svg
+    main.css                   -- Global stylesheet
   docs/
-    architecture.md          -- This document
+    architecture.md            -- This document
     playwright-android-viability.md -- Playwright Android research
-    prompt.md                -- Fresh agent bootstrap prompt
+    tutorial.md                -- SDD workflow tutorial
   spec/
-    domain.md                -- Domain engine spec
-    ui.md                    -- UI spec
-    testing.md               -- Testing spec
-    pom.md                   -- Page Object Model spec
+    domain.md                  -- Domain engine spec
+    ui.md                      -- UI spec
+    testing.md                 -- Testing spec
+    pom.md                     -- Page Object Model spec
   crates/
     domain/
-      Cargo.toml             -- Pure crate, no UI deps
+      Cargo.toml               -- Pure crate, no UI deps
       src/
-        lib.rs
-        birth_date.rs        -- BirthDate + validation
-        zodiac_sign.rs       -- ZodiacSign enum + calculation
-        result.rs            -- ZodiacResult
+        lib.rs                 -- Public API + unit tests
+        birth_date.rs          -- BirthDate struct + validation + zodiac_sign()
+        zodiac_sign.rs         -- ZodiacSign enum + name/emoji/date_range/Display
+        result.rs              -- ZodiacResult + from_birth_date()
+        error.rs               -- DateError enum + Display + Error
   src/
-    main.rs                  -- Dioxus entry point (generated by dx)
+    main.rs                    -- Dioxus entry point (App component)
     components/
-      date_picker.rs         -- Date selection component
-      zodiac_result.rs       -- Result display component
+      mod.rs                   -- Module declarations
+      date_picker.rs           -- Date selection component
+      zodiac_result.rs         -- Result display component
+      error_display.rs         -- Error display component
   e2e/
     playwright/
-      package.json           -- Playwright deps
-      playwright.config.ts   -- Config with web + desktop projects
+      .gitignore
+      package.json             -- Playwright deps + test scripts
+      pnpm-lock.yaml
+      tsconfig.json
+      playwright.config.ts     -- Projects: web + android (desktop placeholder)
       pages/
-        base.page.ts         -- Base page class
-        zodiac.page.ts       -- Zodiac page object
+        base.page.ts           -- BasePage: goto() + waitForRender()
+        zodiac.page.ts         -- ZodiacPage: selectDate(), submit(), queries
       tests/
-        zodiac.spec.ts       -- E2E tests (AAA pattern)
+        zodiac.spec.ts         -- E2E tests (AAA pattern, parameterized)
     maestro/
       flows/
-        happy-path.yaml      -- Valid date, see sign
-        invalid-date.yaml    -- Invalid date, see error
-        all-signs.yaml       -- All 12 signs
-  public/                    -- Static assets (generated by dx)
+        happy-path.yaml        -- Valid date, see sign (Leo)
+        invalid-date.yaml      -- Impossible date (Feb 31), see error
 ```
+
+[↑ Back to top](#table-of-contents)
 
 ## Commands
 
 ```bash
-# Build (all local)
+# Build (all local -- no containers)
 dx build --platform web            # Web WASM
 dx build --platform desktop        # Desktop macOS
 dx build --platform android        # Android APK
 dx build --platform ios            # iOS App
 
 # Development
-dx serve                           # Web dev server
+dx serve                           # Web dev server (localhost:8080)
 dx serve --platform desktop        # Desktop dev server
 
 # Unit tests
 cargo test -p domain               # Domain engine only
 
-# E2E Web
+# E2E Web (Chromium)
 pnpm --prefix e2e/playwright test:web
 
-# E2E Android (emulation)
+# E2E Android (Pixel 7 emulation)
 pnpm --prefix e2e/playwright test:android
 
-# E2E Android (real device via ADB -- requires running emulator)
-pnpm --prefix e2e/playwright test:android-device
-
-# E2E Desktop
-pnpm --prefix e2e/playwright test:desktop
+# E2E Desktop (placeholder -- not yet wired up)
+# pnpm --prefix e2e/playwright test:desktop
 
 # E2E iOS (Maestro smoke)
 maestro test e2e/maestro/flows/happy-path.yaml
+maestro test e2e/maestro/flows/invalid-date.yaml
 ```
