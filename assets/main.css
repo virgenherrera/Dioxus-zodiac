@@ -1,0 +1,126 @@
+/* App-wide styling */
+body {
+    background-color: #0f1116;
+    color: #ffffff;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    margin: 0;
+    padding: 20px;
+    display: flex;
+    justify-content: center;
+}
+
+#date-picker {
+    max-width: 420px;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    padding: 20px;
+}
+
+#date-picker h1 {
+    font-size: 1.8rem;
+    margin: 20px 0 10px;
+    text-align: center;
+}
+
+.form-group {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.form-group label {
+    font-size: 0.9rem;
+    color: #91a4d2;
+}
+
+.form-group select {
+    background-color: #1e222d;
+    color: #ffffff;
+    border: 1px solid #333;
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-size: 1rem;
+    cursor: pointer;
+    outline: none;
+    transition: border-color 0.2s ease;
+}
+
+.form-group select:focus {
+    border-color: #6d85c6;
+}
+
+button {
+    background-color: #6d85c6;
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    padding: 12px 32px;
+    font-size: 1.1rem;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+    margin-top: 8px;
+    width: 100%;
+}
+
+button:hover {
+    background-color: #8ba0e0;
+}
+
+button:active {
+    background-color: #5a72b0;
+}
+
+/* Zodiac result */
+#zodiac-result {
+    text-align: center;
+    margin-top: 24px;
+    padding: 24px;
+    background-color: #1e222d;
+    border-radius: 12px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.sign-emoji {
+    font-size: 4rem;
+    margin-bottom: 8px;
+}
+
+#zodiac-result h2 {
+    margin: 8px 0;
+    font-size: 1.6rem;
+}
+
+.date-range {
+    color: #91a4d2;
+    font-size: 0.95rem;
+    margin: 4px 0;
+}
+
+.message {
+    color: #ccc;
+    font-size: 1rem;
+    margin: 12px 0 0;
+}
+
+/* Error display */
+#error-display {
+    text-align: center;
+    margin-top: 16px;
+    padding: 16px;
+    background-color: #2d1e1e;
+    border: 1px solid #c66d6d;
+    border-radius: 8px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.error-message {
+    color: #ff8a8a;
+    font-size: 1rem;
+    margin: 0;
+}
