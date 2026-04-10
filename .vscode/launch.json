@@ -1,0 +1,68 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug Desktop",
+      "type": "lldb",
+      "request": "launch",
+      "cargo": {
+        "args": ["build", "--no-default-features", "--features", "desktop"],
+        "filter": {
+          "kind": "bin",
+          "name": "zodiac"
+        }
+      },
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Debug Domain Tests",
+      "type": "lldb",
+      "request": "launch",
+      "cargo": {
+        "args": ["test", "--no-run", "-p", "domain"],
+        "filter": {
+          "kind": "bin",
+          "name": "domain"
+        }
+      },
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Launch Android",
+      "type": "lldb",
+      "request": "launch",
+      "program": "${userHome}/.cargo/bin/dx",
+      "args": ["serve", "--platform", "android"],
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Launch iOS",
+      "type": "lldb",
+      "request": "launch",
+      "program": "${userHome}/.cargo/bin/dx",
+      "args": ["serve", "--platform", "ios"],
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Debug Single Test",
+      "type": "lldb",
+      "request": "launch",
+      "cargo": {
+        "args": ["test", "--no-run", "-p", "domain"],
+        "filter": {
+          "kind": "bin",
+          "name": "domain"
+        }
+      },
+      "args": ["${input:testName}"],
+      "cwd": "${workspaceFolder}"
+    }
+  ],
+  "inputs": [
+    {
+      "id": "testName",
+      "type": "promptString",
+      "description": "Test function name to run"
+    }
+  ]
+}

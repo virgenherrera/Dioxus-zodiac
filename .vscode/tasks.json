@@ -1,0 +1,71 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "dx serve web",
+      "type": "shell",
+      "command": "dx serve",
+      "problemMatcher": []
+    },
+    {
+      "label": "dx serve desktop",
+      "type": "shell",
+      "command": "dx serve --platform desktop",
+      "problemMatcher": []
+    },
+    {
+      "label": "just test-unit",
+      "type": "shell",
+      "command": "just test-unit",
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "just test-e2e-web",
+      "type": "shell",
+      "command": "just test-e2e-web",
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "just ci-local",
+      "type": "shell",
+      "command": "just ci-local",
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "dx serve android",
+      "type": "shell",
+      "command": "dx serve --platform android",
+      "problemMatcher": []
+    },
+    {
+      "label": "dx serve ios",
+      "type": "shell",
+      "command": "dx serve --platform ios",
+      "problemMatcher": []
+    },
+    {
+      "label": "dx build android",
+      "type": "shell",
+      "command": "dx build --platform android --release",
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "dx build ios",
+      "type": "shell",
+      "command": "dx build --platform ios --release",
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "cargo check",
+      "type": "shell",
+      "command": "cargo check --workspace",
+      "group": "build",
+      "problemMatcher": ["$rustc"]
+    }
+  ]
+}
