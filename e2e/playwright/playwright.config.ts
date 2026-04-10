@@ -1,6 +1,12 @@
 import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({
+  webServer: {
+    command: "dx serve --platform web --port 8080",
+    port: 8080,
+    reuseExistingServer: !process.env.CI,
+    timeout: 120_000, // dx serve compile time can be long
+  },
   testDir: "./tests",
   outputDir: "./test-results",
   fullyParallel: true,
