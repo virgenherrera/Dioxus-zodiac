@@ -12,3 +12,8 @@
 # Build pipeline artifacts
 /dist
 /release
+
+# Storybook
+storybook/node_modules
+storybook/storybook-static
+*storybook.log
