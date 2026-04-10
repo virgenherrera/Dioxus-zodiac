@@ -66,18 +66,33 @@ el signo con un mensaje corto.
 
 ## Comandos
 
+Todos los workflows estan en el `justfile`. Correr `just --list` para ver las recetas.
+
 ```bash
 # Dev server (Web)
-dx serve --release --platform web --port 8080
+just dev
 
-# Unit tests del domain engine
-cargo test -p domain
+# CI pipeline completo (clean → static-checks → build → test)
+just ci
 
-# E2E Web (Chromium)
-pnpm --prefix e2e/playwright test:web
+# Static checks (clippy + fmt)
+just static-checks
 
-# E2E Android (Pixel 7 emulation en Chromium)
-pnpm --prefix e2e/playwright test:android
+# Tests
+just test                          # Todos (unit + E2E web + E2E android)
+just test-unit                     # Unit tests del domain engine
+just test-e2e-web                  # E2E Web (Chromium)
+just test-e2e-android              # E2E Android (Pixel 7 emulation)
+
+# Build
+just build                         # Web + desktop release builds
+
+# Release artifacts (→ release/{platform}/)
+just release                       # Todas las plataformas
+
+# Cleanup
+just clean                         # dist/ + release/ + target/dx/
+just nuke                          # clean + cargo clean
 
 # E2E iOS (Maestro smoke - requiere simulador corriendo)
 maestro test e2e/maestro/flows/

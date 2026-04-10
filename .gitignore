@@ -8,3 +8,7 @@
 
 # Smoke test screenshots
 /smoke-results
+
+# Build pipeline artifacts
+/dist
+/release

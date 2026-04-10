@@ -66,6 +66,9 @@ rustup target add wasm32-unknown-unknown
 # Install the Dioxus CLI (like create-react-app but for Dioxus)
 cargo install dioxus-cli
 
+# Install just (task runner -- like make but modern)
+brew install just
+
 # Install Node.js if you don't have it (needed for Playwright)
 brew install node
 
@@ -102,11 +105,18 @@ Pick a date, hit the button, and see your zodiac sign.
 
 ## Run the Tests
 
-There are three test commands. Each one tests something different.
+There are `just` recipes for every test level. Run `just --list` to see them all.
+
+```bash
+# All tests at once (unit + web E2E + android E2E)
+just test
+```
+
+Or run each level individually:
 
 ```bash
 # Unit tests -- 60 tests, pure Rust logic, no browser needed
-cargo test -p domain
+just test-unit
 ```
 
 This runs the domain engine tests. Date validation, zodiac calculation, boundary
@@ -115,7 +125,7 @@ utility library.
 
 ```bash
 # Web E2E -- 38 tests, opens a real browser, clicks real buttons
-pnpm --prefix e2e/playwright test:web
+just test-e2e-web
 ```
 
 This launches Chromium, loads the app, fills in dates, clicks submit, and checks
@@ -124,11 +134,18 @@ written in TypeScript.
 
 ```bash
 # Android E2E -- 38 tests, same suite but with mobile viewport
-pnpm --prefix e2e/playwright test:android
+just test-e2e-android
 ```
 
 Same 38 tests, but Playwright emulates a Pixel 7 phone: mobile viewport, touch
 events, mobile user agent. No actual Android device needed.
+
+There is also a full CI pipeline that runs everything in order:
+
+```bash
+# clean → static-checks (lint + fmt) → build → test
+just ci
+```
 
 [Back to top](#table-of-contents)
 
@@ -140,6 +157,8 @@ Here is the project tree with JS/TS equivalents in comments:
 zodiac/
   Cargo.toml                   <- like package.json
   Dioxus.toml                  <- Dioxus project config (like next.config.js)
+  justfile                     <- CI/build/test recipes (like a Makefile but simpler)
+  .vscode/                     <- editor config (debug, tasks, extensions)
   crates/
     domain/                    <- like a shared library package
       src/

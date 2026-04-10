@@ -12,8 +12,7 @@ pub fn DatePicker() -> Element {
     let mut result = use_signal(|| None::<Result<ZodiacResult, DateError>>);
 
     let on_submit = move |_| {
-        let outcome = BirthDate::new(day(), month(), year())
-            .map(ZodiacResult::from_birth_date);
+        let outcome = BirthDate::new(day(), month(), year()).map(ZodiacResult::from_birth_date);
         result.set(Some(outcome));
     };
 
@@ -87,7 +86,16 @@ pub fn DatePicker() -> Element {
 }
 
 const MONTH_NAMES: [&str; 12] = [
-    "January", "February", "March", "April",
-    "May", "June", "July", "August",
-    "September", "October", "November", "December",
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
 ];

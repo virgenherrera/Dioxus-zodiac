@@ -75,22 +75,27 @@ Maestro is limited to iOS because Playwright cannot automate mobile Safari on iO
 
 ## Test Commands
 
+All test workflows are available as `just` recipes. Run `just --list` to see them all.
+
 ```bash
+# Full CI pipeline (clean → static-checks → build → test)
+just ci
+
+# All tests (unit + E2E web + E2E android)
+just test
+
 # Unit tests
-cargo test -p domain
+just test-unit
 
-# E2E Web
-pnpm --prefix e2e/playwright test:web
+# E2E Web (Chromium)
+just test-e2e-web
 
-# E2E Android (emulation -- no extra setup needed)
-pnpm --prefix e2e/playwright test:android
+# E2E Android (Pixel 7 emulation)
+just test-e2e-android
 
-# E2E Android (real device via ADB -- requires AVD emulator running)
-pnpm --prefix e2e/playwright test:android-device
+# All E2E tests (web + android)
+just test-e2e
 
-# E2E Desktop
-pnpm --prefix e2e/playwright test:desktop
-
-# E2E iOS (Maestro smoke only)
+# E2E iOS (Maestro smoke only -- not in justfile, run manually)
 maestro test e2e/maestro/flows/happy-path.yaml
 ```

@@ -264,11 +264,17 @@ flowchart LR
 zodiac/
   .claude/
     settings.json              -- Claude Code settings
+  .vscode/
+    extensions.json            -- Recommended extensions (7)
+    launch.json                -- Debug configs (5)
+    tasks.json                 -- Dev/build/test tasks (10)
+    settings.json              -- Rust-analyzer + test explorer
   .gitignore
   AGENTS.md                    -- Agent instructions
   Cargo.toml                   -- Workspace root (dioxus 0.7.1 + domain crate)
   Cargo.lock
   Dioxus.toml                  -- Dioxus config (web app title, resources)
+  justfile                     -- CI, build, test, and release recipes
   assets/
     favicon.ico
     header.svg
@@ -320,30 +326,41 @@ zodiac/
 
 ## Commands
 
-```bash
-# Build (all local -- no containers)
-dx build --platform web            # Web WASM
-dx build --platform desktop        # Desktop macOS
-dx build --platform android        # Android APK
-dx build --platform ios            # iOS App
+All build, test, and CI workflows are orchestrated via `justfile`. Run `just --list`
+to see every available recipe.
 
+```bash
 # Development
-dx serve                           # Web dev server (localhost:8080)
+just dev                           # Web dev server (localhost:8080)
 dx serve --platform desktop        # Desktop dev server
 
-# Unit tests
-cargo test -p domain               # Domain engine only
+# CI pipeline (clean → static-checks → build → test)
+just ci
 
-# E2E Web (Chromium)
-pnpm --prefix e2e/playwright test:web
+# Static checks
+just static-checks                 # lint + format check
+just lint                          # clippy with deny warnings
+just fmt-check                     # cargo fmt --check
 
-# E2E Android (Pixel 7 emulation)
-pnpm --prefix e2e/playwright test:android
+# Tests
+just test                          # All tests (unit + E2E)
+just test-unit                     # Domain unit tests (60)
+just test-e2e-web                  # Playwright web E2E (38)
+just test-e2e-android              # Playwright android E2E (38)
 
-# E2E Desktop (placeholder -- not yet wired up)
-# pnpm --prefix e2e/playwright test:desktop
+# Build
+just build                         # Web + desktop release builds
+just build-web                     # Web WASM only
+just build-desktop                 # Desktop macOS only
 
-# E2E iOS (Maestro smoke)
-maestro test e2e/maestro/flows/happy-path.yaml
-maestro test e2e/maestro/flows/invalid-date.yaml
+# Release artifacts (→ release/{platform}/)
+just release                       # All 4 platforms
+just release-web                   # Web → release/web/
+just release-desktop               # Desktop → release/desktop/
+just release-android               # Android → release/android/
+just release-ios                   # iOS → release/ios/
+
+# Cleanup
+just clean                         # Remove dist/, release/, target/dx/
+just nuke                          # clean + cargo clean
 ```
